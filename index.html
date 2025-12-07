@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Expert System - الصحة الشاملة</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <style>
+        :root {
+            --primary-blue: #007bff;
+            --light-blue: #e8f0ff;
+            --success-green: #28a745;
+            --danger-red: #dc3545;
+            --font-color: #333;
+            --card-bg: #fff;
+            --step-inactive: #ccc;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--light-blue);
+            color: var(--font-color);
+            margin: 0;
+            padding: 0;
+            direction: rtl;
+            text-align: right;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .container { max-width: 1100px; margin: 30px auto; padding: 20px; flex-grow: 1; }
+        .card { background: var(--card-bg); padding: 30px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
+        .navbar { background-color: var(--primary-blue); color: white; padding: 15px 0; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15); }
+        .navbar h1 { margin: 0; font-size: 1.5em; cursor: pointer; }
+        .nav-items { display: flex; align-items: center; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 1em; transition: background-color 0.3s; }
+        .btn-primary { background-color: var(--primary-blue); color: white; }
+        .btn-primary:hover { background-color: #0056b3; }
+        .btn-success { background-color: var(--success-green); color: white; }
+        .btn-danger { background-color: var(--danger-red); color: white; }
+
+        label { display: block; margin-top: 15px; margin-bottom: 5px; font-weight: bold; color: var(--primary-blue); }
+        input[type="text"], input[type="password"], input[type="number"], select {
+            width: 100%; padding: 12px; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box; font-size: 1em;
+        }
+        .form-row { display: flex; gap: 20px; margin-bottom: 10px; }
+        .form-row > div { flex: 1; }
+
+        .step-indicator { display: flex; justify-content: space-between; margin-bottom: 30px; }
+        .step { flex-grow: 1; text-align: center; padding: 10px 0; border-bottom: 4px solid var(--step-inactive); cursor: pointer; transition: border-color 0.3s, color 0.3s; color: var(--step-inactive); font-weight: bold; }
+        .step.active { border-color: var(--primary-blue); color: var(--primary-blue); }
+
+        .unit-switch { display: flex; align-items: center; justify-content: space-between; margin-top: 15px; }
+        .unit-switch button { padding: 5px 10px; background: #e9ecef; border: 1px solid #ccc; color: var(--primary-blue); }
+        .unit-switch button.active { background-color: var(--primary-blue); color: white; border-color: var(--primary-blue); }
+
+        .result-box { padding: 20px; border-radius: 10px; border-right: 5px solid; margin-top: 20px; }
+        .high-risk { border-color: var(--danger-red); background-color: #fcebeb; color: var(--danger-red); }
+        .moderate-risk { border-color: #ffc107; background-color: #fff8e8; color: #333; }
+        .low-risk { border-color: var(--success-green); background-color: #e8f9ed; color: var(--success-green); }
+        .explanation-list { list-style: arabic-indic; margin-right: 20px; padding-right: 0; color: var(--font-color); }
+        
+        .history-list { list-style: none; padding: 0; }
+        .history-item { background: #f0f7ff; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 5px solid var(--primary-blue); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        .risk-gauge-container { margin: 20px 0; background: #eee; border-radius: 5px; height: 30px; overflow: hidden; position: relative; }
+        .risk-gauge-bar { height: 100%; width: 0; transition: width 1s ease-out; position: relative; display: flex; align-items: center; justify-content: center; }
+        .risk-gauge-text { position: absolute; left: 50%; transform: translateX(-50%); color: #333; font-weight: bold; text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.7); }
+
+        .system-status { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .calorie-calculator { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0; }
+        .smart-alert { padding: 10px; margin: 5px 0; border-radius: 5px; }
+        .alert-high { background: #f8d7da; border-left: 4px solid var(--danger-red); }
+        .alert-medium { background: #fff3cd; border-left: 4px solid #ffc107; }
+        .alert-low { background: #d1ecf1; border-left: 4px solid var(--primary-blue); }
+
+        /* أنماط جديدة للقوائم */
+        .main-menu {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .menu-item {
+            flex: 1;
+            min-width: 120px;
+            padding: 15px;
+            text-align: center;
+            background: var(--card-bg);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .menu-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .menu-item.active {
+            border-color: var(--primary-blue);
+            background: var(--light-blue);
+        }
+        
+        .menu-item i {
+            font-size: 1.5em;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .health-section {
+            display: none;
+        }
+        
+        .health-section.active {
+            display: block;
+        }
+        
+        .recipe-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .emergency-steps {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        
+        .progress-ring {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto;
+        }
+        
+        .progress-circle {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-bg {
+            fill: none;
+            stroke: #eee;
+            stroke-width: 3.8;
+        }
+        
+        .progress-bar {
+            fill: none;
+            stroke: var(--primary-blue);
+            stroke-width: 3.8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .form-step {
+            display: none;
+        }
+        
+        .form-step.active {
+            display: block;
+        }
+
+        .mt-2 { margin-top: 10px; }
+        .mt-4 { margin-top: 20px; }
+        .mb-1 { margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="container nav-items">
+            <h1 onclick="showMainMenu()">Health Expert System - الصحة الشاملة</h1>
+            <div style="margin-right: auto; display: flex; align-items: center;">
+                <span id="welcome-user" style="margin-left: 20px;"></span>
+                <button id="logout-btn" class="btn btn-danger" style="display: none;" onclick="logout()">تسجيل الخروج</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نظام حالة النظام -->
+    <div id="system-status" class="card system-status" style="display: none; margin: 10px auto; max-width: 1100px;">
+        <div class="form-row" style="align-items: center;">
+            <div style="flex: 3;">
+                <h4 style="margin: 0;">🔄 النظام الصحي الشامل يعمل بكفاءة</h4>
+                <small>آخر تحديث: <span id="last-update">--</span></small>
+            </div>
+            <div style="flex: 2;">
+                <div style="background: rgba(255,255,255,0.2); padding: 5px; border-radius: 10px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8em;">
+                        <span>القواعد: <strong id="rule-count">35</strong></span>
+                        <span>المستخدمون: <strong id="user-count">0</strong></span>
+                        <span>التشخيصات: <strong id="diagnosis-count">0</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <div id="auth-view" class="view">
+            <div class="card" style="max-width: 400px; margin: 50px auto;">
+                <h2 style="color: var(--primary-blue); text-align: center;">تسجيل الدخول / تسجيل جديد</h2>
+                <div id="auth-error" style="color: var(--danger-red); text-align: center; margin-bottom: 15px;"></div>
+                <label for="auth-username">اسم المستخدم:</label>
+                <input type="text" id="auth-username" placeholder="أدخل اسم المستخدم" required>
+                <label for="auth-password">كلمة المرور:</label>
+                <input type="password" id="auth-password" placeholder="أدخل كلمة المرور" required>
+                <button class="btn btn-primary mt-4" onclick="loginUser()">تسجيل الدخول</button>
+                <button class="btn btn-success mt-2" onclick="registerUser()">تسجيل جديد</button>
+            </div>
+        </div>
+
+        <div id="app-view" class="view" style="display: none;">
+            
+            <!-- القائمة الرئيسية -->
+            <div class="main-menu">
+                <div class="menu-item active" onclick="showSection('diagnosis')">
+                    <div>🩺</div>
+                    <span>تشخيص السكري</span>
+                </div>
+                <div class="menu-item" onclick="showSection('nutrition')">
+                    <div>🍎</div>
+                    <span>التغذية الصحية</span>
+                </div>
+                <div class="menu-item" onclick="showSection('fitness')">
+                    <div>💪</div>
+                    <span>اللياقة البدنية</span>
+                </div>
+                <div class="menu-item" onclick="showSection('mental')">
+                    <div>😊</div>
+                    <span>الصحة النفسية</span>
+                </div>
+                <div class="menu-item" onclick="showSection('emergency')">
+                    <div>🚨</div>
+                    <span>الإسعافات الأولية</span>
+                </div>
+            </div>
+
+            <!-- قسم تشخيص السكري (القسم الرئيسي) -->
+            <div id="diagnosis-section" class="health-section active">
+                <div class="form-row">
+                    <div style="flex: 2;">
+                        <div class="card">
+                            <h2 style="color: var(--primary-blue);">تشخيص السكري</h2>
+                            
+                            <div class="step-indicator">
+                                <div id="step-1-indicator" class="step active" onclick="goToStep(1)">1. القياسات</div>
+                                <div id="step-2-indicator" class="step" onclick="goToStep(2)">2. الأعراض</div>
+                                <div id="step-3-indicator" class="step" onclick="goToStep(3)">3. العوامل الإضافية</div>
+                            </div>
+
+                            <form id="diagnosisForm">
+                                <div class="form-step active" id="step-1">
+                                    <label for="hba1c">السكر التراكمي (HbA1c) (%) - مطلوب</label>
+                                    <input type="number" step="0.1" id="hba1c" required min="3" max="15">
+                                    
+                                    <label for="fasting_glucose">سكر الصيام (FPG) - (اختياري)</label>
+                                    <input type="number" id="fasting_glucose" min="50" max="500">
+                                    
+                                    <div class="unit-switch">
+                                        <span style="font-size: 0.9em; color: #6c757d;">وحدة قياس سكر الصيام: <span id="current-unit-display">ملغ/ديسيلتر (mg/dL)</span></span>
+                                        <div>
+                                            <button type="button" id="unit-mgdl" class="btn active" onclick="setUnit('mgdl')">mg/dL</button>
+                                            <button type="button" id="unit-mmol" class="btn" onclick="setUnit('mmol')">mmol/L</button>
+                                        </div>
+                                    </div>
+
+                                    <button type="button" class="btn btn-primary mt-4" onclick="goToStep(2)">التالي: الأعراض</button>
+                                </div>
+
+                                <div class="form-step" id="step-2">
+                                    <label for="polyuria">هل تعاني من تبول متكرر (Polyuria)؟</label>
+                                    <select id="polyuria"><option value="لا">لا</option><option value="نعم">نعم</option></select>
+
+                                    <label for="polydipsia">هل تعاني من عطش شديد (Polydipsia)؟</label>
+                                    <select id="polydipsia"><option value="لا">لا</option><option value="نعم">نعم</option></select>
+
+                                    <label for="fatigue">هل تعاني من إرهاق وتعب مستمر؟</label>
+                                    <select id="fatigue"><option value="لا">لا</option><option value="نعم">نعم</option></select>
+                                    
+                                    <div class="form-row mt-4">
+                                        <button type="button" class="btn" onclick="goToStep(1)" style="background: #6c757d; color: white;">السابق</button>
+                                        <button type="button" class="btn btn-primary" onclick="goToStep(3)">التالي: العوامل الإضافية</button>
+                                    </div>
+                                </div>
+
+                                <div class="form-step" id="step-3">
+                                    <label for="bmi">مؤشر كتلة الجسم (BMI)</label>
+                                    <input type="number" step="0.1" id="bmi" placeholder="أدخل القيمة مباشرة أو اتركها فارغة للحساب من الطول والوزن">
+                                    
+                                    <div class="form-row">
+                                        <div>
+                                            <label for="weight_kg">الوزن (كجم)</label>
+                                            <input type="number" step="0.1" id="weight_kg" min="1" oninput="calculateBmi(); calculateCalories();">
+                                        </div>
+                                        <div>
+                                            <label for="height_m">الطول (م)</label>
+                                            <input type="number" step="0.01" id="height_m" min="0.1" oninput="calculateBmi(); calculateCalories();">
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="bmi-status-display" style="margin-top: 10px; font-weight: bold; font-size: 0.9em;"></div>
+
+                                    <!-- حاسبة السعرات الحرارية -->
+                                    <div class="calorie-calculator">
+                                        <h5 style="color: var(--primary-blue); margin-bottom: 10px;">🎯 حاسبة الاحتياجات اليومية</h5>
+                                        <div class="form-row">
+                                            <div>
+                                                <label for="activity_level">مستوى النشاط اليومي:</label>
+                                                <select id="activity_level" onchange="calculateCalories()">
+                                                    <option value="1.2">قليل الحركة</option>
+                                                    <option value="1.375">خفيف (1-3 أيام/أسبوع)</option>
+                                                    <option value="1.55">متوسط (3-5 أيام/أسبوع)</option>
+                                                    <option value="1.725">نشيط (6-7 أيام/أسبوع)</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label>السعرات الحرارية الموصى بها:</label>
+                                                <div id="calorie_result" style="padding: 10px; background: white; border-radius: 5px; text-align: center; font-weight: bold;">
+                                                    أدخل البيانات أولاً
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <label for="family_history">هل يوجد تاريخ عائلي للإصابة بالسكري؟</label>
+                                    <select id="family_history"><option value="لا">لا</option><option value="نعم">نعم</option></select>
+                                    
+                                    <label for="age">العمر (سنوات) - مطلوب</label>
+                                    <input type="number" id="age" min="1" max="120" required oninput="calculateCalories()">
+
+                                    <div class="form-row mt-4">
+                                        <button type="button" class="btn" onclick="goToStep(2)" style="background: #6c757d; color: white;">السابق</button>
+                                        <button type="button" class="btn btn-success" onclick="submitDiagnosis()">تشخيص الحالة وتحديد المخاطر</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- التنبيهات الذكية -->
+                        <div id="smart-alerts" style="display: none;">
+                            <div class="card" style="border-left: 5px solid #ffc107;">
+                                <h5 style="color: #856404;">🔔 تنبيهات ذكية</h5>
+                                <div id="alerts-content"></div>
+                            </div>
+                        </div>
+
+                        <div id="result-output" class="result-box" style="display: none;"></div>
+                    </div>
+                    
+                    <div style="flex: 1;">
+                        <div class="card">
+                            <h4 style="color: var(--success-green);">السجل التاريخي</h4>
+                            <ul id="history-list" class="history-list">
+                                <li style="color: #6c757d;">لا توجد سجلات تشخيص محفوظة.</li>
+                            </ul>
+                        </div>
+
+                        <div class="card mt-3">
+                            <h4 style="color: var(--primary-blue);">متابعة السكر التراكمي</h4>
+                            <canvas id="hba1cChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم التغذية الصحية -->
+            <div id="nutrition-section" class="health-section">
+                <div class="card">
+                    <h2 style="color: var(--success-green);">🍎 التغذية الصحية لمرضى السكري</h2>
+                    
+                    <div class="form-row">
+                        <div style="flex: 1;">
+                            <h4>📋 وصفات صحية</h4>
+                            <div class="recipe-card">
+                                <h5>سلطة السبانخ والجوز</h5>
+                                <p><strong>المكونات:</strong> سبانخ، جوز، زيت زيتون، ليمون</p>
+                                <p><strong>القيمة الغذائية:</strong> 180 سعرة، 5g ألياف</p>
+                            </div>
+                            <div class="recipe-card">
+                                <h5>شوربة الخضار</h5>
+                                <p><strong>المكونات:</strong> كوسا، جزر، بروكلي، شوربة دجاج</p>
+                                <p><strong>القيمة الغذائية:</strong> 120 سعرة، 8g ألياف</p>
+                            </div>
+                        </div>
+                        
+                        <div style="flex: 1;">
+                            <h4>📊 حاسبة المؤشر الجلايسيمي</h4>
+                            <label for="food-item">اختر نوع الطعام:</label>
+                            <select id="food-item" onchange="calculateGlycemicIndex()">
+                                <option value="">-- اختر الطعام --</option>
+                                <option value="apple">تفاح (GI: 36)</option>
+                                <option value="banana">موز ناضج (GI: 62)</option>
+                                <option value="bread">خبز أبيض (GI: 75)</option>
+                                <option value="brown_rice">أرز بني (GI: 50)</option>
+                                <option value="carrot">جزر مسلوق (GI: 39)</option>
+                            </select>
+                            
+                            <div id="gi-result" style="margin-top: 15px; padding: 15px; background: #e8f5e8; border-radius: 8px; display: none;">
+                                <h5>نتائج المؤشر الجلايسيمي</h5>
+                                <p id="gi-value"></p>
+                                <p id="gi-recommendation"></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <h4>🎯 نصائح غذائية</h4>
+                        <ul class="explanation-list">
+                            <li>تناول 5-6 وجبات صغيرة بدلاً من 3 وجبات كبيرة</li>
+                            <li>اختر الكربوهيدرات المعقدة (الحبوب الكاملة) بدلاً من البسيطة</li>
+                            <li>أضف البروتين إلى كل وجبة لإبطاء امتصاص السكر</li>
+                            <li>اشرب 8-10 أكواب ماء يومياً</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم اللياقة البدنية -->
+            <div id="fitness-section" class="health-section">
+                <div class="card">
+                    <h2 style="color: var(--primary-blue);">💪 برنامج اللياقة البدنية</h2>
+                    
+                    <div class="form-row">
+                        <div style="flex: 1;">
+                            <h4>🏃 تمارين مقترحة</h4>
+                            <div class="recipe-card">
+                                <h5>المشي السريع</h5>
+                                <p><strong>المدة:</strong> 30 دقيقة</p>
+                                <p><strong>الكثافة:</strong> متوسطة</p>
+                                <p><strong>السعرات:</strong> ≈150 سعرة</p>
+                            </div>
+                            <div class="recipe-card">
+                                <h5>تمارين المقاومة</h5>
+                                <p><strong>المدة:</strong> 20 دقيقة</p>
+                                <p><strong>التكرار:</strong> 3 مرات/أسبوع</p>
+                                <p><strong>الفائدة:</strong> تحسين حساسية الإنسولين</p>
+                            </div>
+                        </div>
+                        
+                        <div style="flex: 1;">
+                            <h4>📈 متتبع النشاط</h4>
+                            <label for="daily-steps">عدد الخطوات اليومية:</label>
+                            <input type="number" id="daily-steps" placeholder="أدخل عدد الخطوات" onchange="updateActivityProgress()">
+                            
+                            <label for="exercise-time">وقت التمرين (دقائق):</label>
+                            <input type="number" id="exercise-time" placeholder="وقت التمرين اليومي" onchange="updateActivityProgress()">
+                            
+                            <div id="activity-progress" style="margin-top: 15px; text-align: center;">
+                                <div class="progress-ring">
+                                    <svg class="progress-circle" width="100" height="100">
+                                        <circle class="progress-bg" cx="50" cy="50" r="45"></circle>
+                                        <circle class="progress-bar" cx="50" cy="50" r="45" 
+                                                stroke-dasharray="283" stroke-dashoffset="283"></circle>
+                                    </svg>
+                                    <div style="position: relative; top: -70px; text-align: center;">
+                                        <span id="progress-percent">0%</span>
+                                    </div>
+                                </div>
+                                <p id="progress-text">ابدأ بتسجيل نشاطك اليومي</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الصحة النفسية -->
+            <div id="mental-section" class="health-section">
+                <div class="card">
+                    <h2 style="color: #6f42c1;">😊 الصحة النفسية ومرض السكري</h2>
+                    
+                    <div class="form-row">
+                        <div style="flex: 1;">
+                            <h4>🧘 تقنيات الاسترخاء</h4>
+                            <div class="recipe-card">
+                                <h5>التنفس العميق</h5>
+                                <p><strong>الطريقة:</strong> شهيق 4 ثوان، حبس 7 ثوان، زفير 8 ثوان</p>
+                                <p><strong>الفائدة:</strong> خفض هرمونات التوتر</p>
+                            </div>
+                            <div class="recipe-card">
+                                <h5>التأمل اليومي</h5>
+                                <p><strong>الوقت:</strong> 10-15 دقيقة يومياً</p>
+                                <p><strong>الفائدة:</strong> تحسين السيطرة على السكر</p>
+                            </div>
+                        </div>
+                        
+                        <div style="flex: 1;">
+                            <h4>📝 مقياس التوتر</h4>
+                            <label>كيف تشعر اليوم؟</label>
+                            <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                                <button class="btn" onclick="setStressLevel(1)" style="background: #d4edda;">😊 منخفض</button>
+                                <button class="btn" onclick="setStressLevel(2)" style="background: #fff3cd;">😐 متوسط</button>
+                                <button class="btn" onclick="setStressLevel(3)" style="background: #f8d7da;">😰 مرتفع</button>
+                            </div>
+                            
+                            <div id="stress-result" style="display: none; padding: 15px; border-radius: 8px; margin-top: 10px;">
+                                <h5>نصائح للتعامل مع التوتر</h5>
+                                <div id="stress-tips"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الإسعافات الأولية -->
+            <div id="emergency-section" class="health-section">
+                <div class="card">
+                    <h2 style="color: var(--danger-red);">🚨 الإسعافات الأولية لمرضى السكري</h2>
+                    
+                    <div class="emergency-steps">
+                        <h4>🆘 انخفاض السكر في الدم (هيبوجلايسيميا)</h4>
+                        <ol class="explanation-list">
+                            <li>إذا كان المريض واعياً: أعطِ 15-20g من السكر السريع (عصير، سكر)</li>
+                            <li>انتظر 15 دقيقة وافحص السكر again</li>
+                            <li>إذا لم يتحسن: كرر الخطوة الأولى</li>
+                            <li>إذا فقد الوعي: لا تعطِ anything عن طريق الفم - اتصل بالإسعاف فوراً</li>
+                        </ol>
+                    </div>
+                    
+                    <div class="emergency-steps">
+                        <h4>🔥 ارتفاع السكر في الدم (هايبرجلايسيميا)</h4>
+                        <ol class="explanation-list">
+                            <li>اشرب كمية كافية من الماء</li>
+                            <li>افحص مستوى الكيتونات إذا كان السكر فوق 240 mg/dL</li>
+                            <li>اتصل بالطبيب إذا استمر الارتفاع</li>
+                            <li>اذهب إلى الطوارئ إذا كان هناك قيء أو صعوبة في التنفس</li>
+                        </ol>
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <h4>📞 أرقام الطوارئ</h4>
+                        <div class="form-row">
+                            <div class="recipe-card">
+                                <h5>🚑 الإسعاف</h5>
+                                <p style="font-size: 1.2em; font-weight: bold; color: var(--danger-red);">997</p>
+                            </div>
+                            <div class="recipe-card">
+                                <h5>🏥 مركز السكري</h5>
+                                <p style="font-size: 1.2em; font-weight: bold; color: var(--primary-blue);">04478 9200</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // ===================================
+        // 1. إعدادات ووظائف التخزين والتحقق
+        // ===================================
+        const USER_KEY = 'expert_system_users';
+        const DIAGNOSES_KEY = 'expert_system_diagnoses';
+        let currentUser = null;
+        let currentUnit = 'mgdl';
+        let hba1cChartInstance = null;
+        let currentStep = 1;
+        const MAX_RISK_SCORE = 160;
+
+        function getUsers() { 
+            return JSON.parse(localStorage.getItem(USER_KEY) || '{}'); 
+        }
+        
+        function getDiagnoses() { 
+            return JSON.parse(localStorage.getItem(DIAGNOSES_KEY) || '[]'); 
+        }
+        
+        function setDiagnoses(diagnoses) { 
+            localStorage.setItem(DIAGNOSES_KEY, JSON.stringify(diagnoses)); 
+        }
+
+        // دوال التنقل بين الأقسام
+        function showSection(sectionName) {
+            // إخفاء جميع الأقسام
+            document.querySelectorAll('.health-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // إلغاء تنشيط جميع عناصر القائمة
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // إظهار القسم المطلوب
+            document.getElementById(sectionName + '-section').classList.add('active');
+            
+            // تنشيط عنصر القائمة المناسب
+            event.currentTarget.classList.add('active');
+        }
+
+        function showMainMenu() {
+            showSection('diagnosis');
+        }
+
+        // دوال قسم التغذية
+        function calculateGlycemicIndex() {
+            const foodSelect = document.getElementById('food-item');
+            const resultDiv = document.getElementById('gi-result');
+            const giValue = document.getElementById('gi-value');
+            const giRecommendation = document.getElementById('gi-recommendation');
+            
+            if (!foodSelect.value) {
+                resultDiv.style.display = 'none';
+                return;
+            }
+            
+            const giData = {
+                'apple': { gi: 36, name: 'تفاح' },
+                'banana': { gi: 62, name: 'موز ناضج' },
+                'bread': { gi: 75, name: 'خبز أبيض' },
+                'brown_rice': { gi: 50, name: 'أرز بني' },
+                'carrot': { gi: 39, name: 'جزر مسلوق' }
+            };
+            
+            const food = giData[foodSelect.value];
+            let recommendation = '';
+            
+            if (food.gi < 55) {
+                recommendation = 'ممتاز! هذا الطعام منخفض المؤشر الجلايسيمي - مناسب لمرضى السكري';
+            } else if (food.gi < 70) {
+                recommendation = 'جيد! يمكن تناوله بكميات معتدلة';
+            } else {
+                recommendation = 'احذر! هذا الطعام مرتفع المؤشر الجلايسيمي - تجنبه أو تناوله بكميات قليلة';
+            }
+            
+            giValue.textContent = `المؤشر الجلايسيمي لـ${food.name}: ${food.gi}`;
+            giRecommendation.textContent = recommendation;
+            resultDiv.style.display = 'block';
+        }
+
+        // دوال قسم اللياقة البدنية
+        function updateActivityProgress() {
+            const steps = parseInt(document.getElementById('daily-steps').value) || 0;
+            const exercise = parseInt(document.getElementById('exercise-time').value) || 0;
+            
+            let progress = 0;
+            let progressText = '';
+            
+            if (steps >= 10000 && exercise >= 30) {
+                progress = 100;
+                progressText = 'ممتاز! أنت تفي بالتوصيات اليومية';
+            } else if (steps >= 5000 || exercise >= 15) {
+                progress = 50;
+                progressText = 'جيد! يمكنك تحسين أدائك';
+            } else if (steps > 0 || exercise > 0) {
+                progress = 25;
+                progressText = 'ابدأ بزيادة نشاطك تدريجياً';
+            } else {
+                progress = 0;
+                progressText = 'ابدأ بتسجيل نشاطك اليومي';
+            }
+            
+            const progressBar = document.querySelector('.progress-bar');
+            const circumference = 2 * Math.PI * 45;
+            const offset = circumference - (progress / 100) * circumference;
+            
+            if (progressBar) {
+                progressBar.style.strokeDashoffset = offset;
+            }
+            document.getElementById('progress-percent').textContent = progress + '%';
+            document.getElementById('progress-text').textContent = progressText;
+        }
+
+        // دوال قسم الصحة النفسية
+        function setStressLevel(level) {
+            const resultDiv = document.getElementById('stress-result');
+            const tipsDiv = document.getElementById('stress-tips');
+            
+            const tips = {
+                1: ['استمر في ممارسة الأنشطة الإيجابية', 'حافظ على روتين نوم صحي'],
+                2: ['جرب تمارين التنفس العميق', 'اخرج للمشي في الهواء الطلق', 'قلل من الكافيين'],
+                3: ['اتصل بالدعم النفسي', 'مارس التأمل اليومي', 'احصل على قسط كافٍ من الراحة']
+            };
+            
+            tipsDiv.innerHTML = tips[level].map(tip => `<li>${tip}</li>`).join('');
+            resultDiv.style.display = 'block';
+            resultDiv.style.background = level === 1 ? '#d4edda' : level === 2 ? '#fff3cd' : '#f8d7da';
+        }
+
+        // ===================================
+        // 2. دوال النظام الأساسية
+        // ===================================
+        function goToStep(step) {
+            if (step < 1 || step > 3) return;
+
+            if (step > currentStep) {
+                const currentFormStep = document.getElementById(`step-${currentStep}`);
+                const inputs = currentFormStep.querySelectorAll('input[required], select[required]');
+                for (const input of inputs) {
+                    if (!input.checkValidity()) {
+                        input.reportValidity();
+                        return;
+                    }
+                }
+            }
+
+            currentStep = step;
+            document.querySelectorAll('.form-step').forEach(el => {
+                el.style.display = 'none';
+            });
+            document.getElementById(`step-${step}`).style.display = 'block';
+
+            document.querySelectorAll('.step').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.getElementById(`step-${step}-indicator`).classList.add('active');
+        }
+
+        function setUnit(unit) {
+            currentUnit = unit;
+            document.getElementById('current-unit-display').textContent = unit === 'mgdl' ? 'ملغ/ديسيلتر (mg/dL)' : 'ملي مول/لتر (mmol/L)';
+            document.getElementById('unit-mgdl').classList.toggle('active', unit === 'mgdl');
+            document.getElementById('unit-mmol').classList.toggle('active', unit === 'mmol');
+        }
+        
+        function convertToMgdl(value) {
+            return currentUnit === 'mmol' ? value * 18.0182 : value;
+        }
+
+        // حاسبة السعرات الحرارية
+        function calculateCalories() {
+            const weight = parseFloat(document.getElementById('weight_kg').value);
+            const height = parseFloat(document.getElementById('height_m').value);
+            const age = parseInt(document.getElementById('age').value);
+            const activity = parseFloat(document.getElementById('activity_level').value);
+            
+            if (weight > 0 && height > 0 && age > 0) {
+                // معادلة ميفلين-سانت جيور
+                const bmr = 10 * weight + 6.25 * (height * 100) - 5 * age + 5;
+                const tdee = bmr * activity;
+                document.getElementById('calorie_result').innerHTML = 
+                    `${Math.round(tdee)} سعرة/يوم<br><small>للحفاظ على الوزن</small>`;
+            } else {
+                document.getElementById('calorie_result').innerHTML = 'أدخل البيانات أولاً';
+            }
+        }
+
+        function calculateBmi() {
+            const weightInput = document.getElementById('weight_kg');
+            const heightInput = document.getElementById('height_m');
+            const bmiInput = document.getElementById('bmi');
+            const statusDisplay = document.getElementById('bmi-status-display');
+
+            const weight = parseFloat(weightInput.value);
+            const height = parseFloat(heightInput.value);
+
+            if (weight > 0 && height > 0.5) {
+                const bmi = weight / (height * height);
+                bmiInput.value = bmi.toFixed(1); 
+                
+                const statusText = getBmiRisk(bmi);
+                let color = '#333';
+                if (statusText.includes("سمنة")) color = '#dc3545';
+                else if (statusText.includes("زيادة")) color = '#ffc107'; 
+                else if (statusText.includes("طبيعي")) color = '#28a745';
+
+                statusDisplay.innerHTML = `<span style="color: ${color};">التصنيف الفوري: ${statusText}</span>`;
+            } else {
+                statusDisplay.textContent = '';
+            }
+        }
+
+        function getBmiRisk(bmi) {
+            if (bmi < 18.5) return "نقص الوزن";
+            if (bmi < 25) return "وزن طبيعي";
+            if (bmi < 30) return "زيادة وزن (خطر متوسط)";
+            return "سمنة (خطر مرتفع جداً)";
+        }
+
+        // تحديث إحصائيات النظام
+        function updateSystemStats() {
+            const users = getUsers();
+            const diagnoses = getDiagnoses();
+            
+            document.getElementById('user-count').textContent = Object.keys(users).length;
+            document.getElementById('diagnosis-count').textContent = diagnoses.length;
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString('ar-EG');
+            
+            // إظهار قسم حالة النظام إذا كان هناك مستخدمين
+            if (Object.keys(users).length > 0) {
+                document.getElementById('system-status').style.display = 'block';
+            }
+        }
+
+        // نظام التنبيهات الذكية
+        function generateSmartAlerts(result) {
+            const alerts = [];
+            
+            if (result.total_score >= 30) {
+                alerts.push({
+                    type: 'high',
+                    message: 'مستوى الخطر مرتفع - يوصى بمراجعة طبيب مختص خلال أسبوع',
+                    icon: '⚠'
+                });
+            }
+            
+            if (parseFloat(result.input_data.hba1c) >= 5.7) {
+                alerts.push({
+                    type: 'medium', 
+                    message: 'مستوى السكر التراكمي مرتفع - مراقبة دورية مطلوبة',
+                    icon: '📈'
+                });
+            }
+            
+            if (result.bmi_status.includes('سمنة') || result.bmi_status.includes('زيادة')) {
+                alerts.push({
+                    type: 'medium',
+                    message: 'مؤشر كتلة الجسم مرتفع - برنامج إنقاص وزن موصى به',
+                    icon: '⚖'
+                });
+            }
+
+            if (result.total_score < 15) {
+                alerts.push({
+                    type: 'low',
+                    message: 'مستوى الخطر منخفض - حافظ على نمط حياتك الصحي',
+                    icon: '✅'
+                });
+            }
+            
+            displayAlerts(alerts);
+        }
+
+        function displayAlerts(alerts) {
+            const container = document.getElementById('smart-alerts');
+            const content = document.getElementById('alerts-content');
+            
+            if (alerts.length === 0) {
+                container.style.display = 'none';
+                return;
+            }
+            
+            content.innerHTML = alerts.map(alert => `
+                <div class="smart-alert ${alert.type === 'high' ? 'alert-high' : alert.type === 'medium' ? 'alert-medium' : 'alert-low'}">
+                    ${alert.icon} ${alert.message}
+                </div>
+            `).join('');
+            
+            container.style.display = 'block';
+        }
+
+        // دوال التشخيص
+        function diagnoseDiabetes(data) {
+            const hba1c = parseFloat(data.hba1c || 0);
+            const fpgInput = parseFloat(data.fasting_glucose || 0);
+            const age = parseInt(data.age || 0);
+
+            let bmi = parseFloat(data.bmi || 0);
+            const weight_kg = parseFloat(data.weight_kg || 0);
+            const height_m = parseFloat(data.height_m || 0);
+
+            if (bmi === 0 && weight_kg > 0 && height_m > 0 && height_m >= 0.5) {
+                bmi = weight_kg / (height_m * height_m);
+                data.bmi = bmi.toFixed(1); 
+            }
+            
+            const hba1cAvailable = (hba1c > 0);
+            const fpgAvailable = (fpgInput > 0);
+            const bmiAvailable = (bmi > 0);
+
+            if (!hba1cAvailable) {
+                return { 
+                    diagnosis: "خطأ في الإدخال", 
+                    risk_level: "غير محدد", 
+                    recommendation: "يجب إدخال قيمة السكر التراكمي (HbA1c) لتحديد التشخيص.", 
+                    css_class: "high-risk", 
+                    total_score: 0,
+                    explanation: ["لم يتم إدخال السكر التراكمي (HbA1c)."]
+                };
+            }
+
+            const fpgMgdl = convertToMgdl(fpgInput); 
+
+            const polyuria = data.polyuria === 'نعم';
+            const polydipsia = data.polydipsia === 'نعم';
+            const fatigue = data.fatigue === 'نعم';
+            const familyHistory = data.family_history === 'نعم';
+
+            let totalRiskScore = 0;
+            let explanation = [];
+            let isDiabetesConfirmed = false;
+            let isPreDiabetes = false;
+
+            if (hba1cAvailable) {
+                if (hba1c >= 6.5) { 
+                    totalRiskScore += 100;
+                    isDiabetesConfirmed = true;
+                    explanation.push(`**معيار السكري:** السكر التراكمي (HbA1c = ${hba1c}%) يؤكد الإصابة بالسكري.`);
+                } else if (hba1c >= 5.7 && hba1c <= 6.4) {
+                    totalRiskScore += 40;
+                    isPreDiabetes = true;
+                    explanation.push(`**معيار ما قبل السكري:** السكر التراكمي (HbA1c = ${hba1c}%) ضمن نطاق ما قبل السكري.`);
+                }
+            }
+
+            if (fpgAvailable) {
+                if (fpgMgdl >= 126) { 
+                    totalRiskScore += 50; 
+                    isDiabetesConfirmed = true;
+                    explanation.push(`**معيار السكري:** سكر الصيام (FPG = ${Math.round(fpgMgdl)} mg/dL) يؤكد الإصابة بالسكري.`);
+                } else if (fpgMgdl >= 100 && fpgMgdl <= 125) {
+                    totalRiskScore += 20; 
+                    isPreDiabetes = true;
+                    explanation.push(`**معيار ما قبل السكري:** سكر الصيام (FPG = ${Math.round(fpgMgdl)} mg/dL) ضمن نطاق ما قبل السكري.`);
+                }
+            } else {
+                 explanation.push(`**تنبيه:** سكر الصيام (FPG) غير مُدخل ولم يُستخدم في التقييم.`);
+            }
+
+            if (polyuria) { totalRiskScore += 5; explanation.push("وجود عرض التبول المتكرر (Polyuria) يرفع درجة المخاطر."); }
+            if (polydipsia) { totalRiskScore += 5; explanation.push("وجود عرض العطش الشديد (Polydipsia) يرفع درجة المخاطر."); }
+            if (fatigue) { totalRiskScore += 3; explanation.push("الإرهاق المستمر هو عرض مرتبط بارتفاع السكر."); }
+            
+            if (bmiAvailable) {
+                if (bmi >= 40) { totalRiskScore += 15; explanation.push(`**سمنة مفرطة (BMI = ${bmi.toFixed(1)}):** عامل خطر قوي جداً للسكري.`); }
+                else if (bmi >= 35) { totalRiskScore += 10; explanation.push(`**سمنة شديدة (BMI = ${bmi.toFixed(1)}):** عامل خطر قوي.`); }
+                else if (bmi >= 30) { totalRiskScore += 7; explanation.push(`سمنة (BMI = ${bmi.toFixed(1)}) تزيد من خطر مقاومة الإنسولين.`); }
+                else if (bmi >= 25) { totalRiskScore += 3; explanation.push(`زيادة وزن (BMI = ${bmi.toFixed(1)}) تزيد من خطر الإصابة.`); }
+            } else {
+                explanation.push(`**تنبيه:** مؤشر كتلة الجسم (BMI) غير مُدخل ولم يُستخدم في التقييم.`);
+            }
+
+            if (familyHistory) { totalRiskScore += 5; explanation.push("وجود تاريخ عائلي للإصابة بالسكري هو عامل خطر هام ومستقل."); }
+            if (age >= 65) { totalRiskScore += 4; explanation.push("العمر المتقدم (≥ 65 سنة) يعتبر عامل خطر."); }
+            else if (age >= 45) { totalRiskScore += 2; explanation.push("العمر (≥ 45 سنة) يعتبر عامل خطر بداية الفحص."); }
+
+            let finalDiagnosis = { diagnosis: "طبيعي", risk_level: "منخفض", recommendation: "النتائج طبيعية. حافظ على نمط حياتك الصحي.", css_class: "low-risk" };
+
+            if (isDiabetesConfirmed) {
+                finalDiagnosis.diagnosis = "السكري من النوع الثاني (مؤكد بالقياسات)";
+                finalDiagnosis.risk_level = "مرتفع جداً";
+                finalDiagnosis.recommendation = "النتائج تشير بقوة إلى الإصابة وفقاً للمعايير الطبية. يجب مراجعة الطبيب المختص فوراً لخطوات العلاج.";
+                finalDiagnosis.css_class = "high-risk";
+            } 
+            else if (isPreDiabetes) {
+                finalDiagnosis.diagnosis = "ما قبل السكري (Pre-Diabetes)";
+                finalDiagnosis.risk_level = "مرتفع";
+                finalDiagnosis.recommendation = "مستويات السكر مرتفعة قليلاً. يوصى بتغيير جذري في نمط الحياة (حمية ورياضة) وإعادة الفحص خلال 3-6 أشهر لمنع تطور الحالة.";
+                finalDiagnosis.css_class = "moderate-risk";
+            }
+            else if (totalRiskScore >= 30) {
+                finalDiagnosis.diagnosis = "مخاطر عالية (يتطلب فحص مختبري عاجل)";
+                finalDiagnosis.risk_level = "متوسط إلى مرتفع";
+                finalDiagnosis.recommendation = "على الرغم من أن القياسات غير مؤكدة للسكري، فإن التقييم الإجمالي لعوامل الخطر والأعراض مرتفع جداً. يوصى بشدة بإجراء فحص شامل للمختبر (HbA1c و FPG).";
+                finalDiagnosis.css_class = "moderate-risk";
+            }
+             else if (totalRiskScore >= 15) {
+                finalDiagnosis.diagnosis = "مخاطر متوسطة (وقاية ومتابعة)";
+                finalDiagnosis.risk_level = "متوسط";
+                finalDiagnosis.recommendation = "توجد لديك عوامل خطر متوسطة (مثل زيادة الوزن أو التاريخ العائلي). يرجى الحفاظ على نظام صحي ومتابعة الوزن وضغط الدم بشكل دوري.";
+                finalDiagnosis.css_class = "moderate-risk";
+            }
+            else {
+                finalDiagnosis.diagnosis = "طبيعي (مخاطر منخفضة)";
+                finalDiagnosis.risk_level = "منخفض";
+                finalDiagnosis.recommendation = "النتائج طبيعية ومستوى المخاطر منخفض.";
+                finalDiagnosis.css_class = "low-risk";
+            }
+
+            finalDiagnosis.total_score = totalRiskScore;
+            finalDiagnosis.explanation = explanation;
+            finalDiagnosis.bmi_status = bmiAvailable ? getBmiRisk(bmi) : "غير مُدخل";
+            finalDiagnosis.input_data = data;
+            
+            finalDiagnosis.fpg_display = fpgAvailable ? `${fpgInput} ${currentUnit}` : "غير مُدخل";
+            finalDiagnosis.fpg_mgdl = fpgAvailable ? Math.round(fpgMgdl) : "N/A";
+
+            return finalDiagnosis;
+        }
+
+        function submitDiagnosis() {
+            const form = document.getElementById('diagnosisForm');
+            
+            if (!form.checkValidity()) {
+                alert("يرجى ملء جميع الحقول المطلوبة بشكل صحيح");
+                return;
+            }
+            
+            const data = {
+                hba1c: document.getElementById('hba1c').value,
+                fasting_glucose: document.getElementById('fasting_glucose').value,
+                bmi: document.getElementById('bmi').value,
+                weight_kg: document.getElementById('weight_kg').value,
+                height_m: document.getElementById('height_m').value,
+                family_history: document.getElementById('family_history').value,
+                polyuria: document.getElementById('polyuria').value,
+                polydipsia: document.getElementById('polydipsia').value,
+                fatigue: document.getElementById('fatigue').value,
+                age: document.getElementById('age').value
+            };
+
+            const result = diagnoseDiabetes(data);
+            displayResult(result);
+            if (result.diagnosis !== "خطأ في الإدخال") {
+                saveDiagnosis(result);
+            }
+        }
+
+        function displayResult(result) {
+            const outputDiv = document.getElementById('result-output');
+            
+            outputDiv.className = 'result-box ' + result.css_class;
+            outputDiv.style.display = 'block';
+
+            let explanationHtml = result.explanation.map(exp => `<li>${exp}</li>`).join('');
+
+            const bmiDisplay = result.bmi_status !== "غير مُدخل" 
+                                ? `${result.input_data.bmi} (${result.bmi_status})` 
+                                : "غير مُدخل";
+
+            const fpgText = result.fpg_display !== "غير مُدخل"
+                            ? `${result.fpg_display} (≈${result.fpg_mgdl} mg/dL)`
+                            : "غير مُدخل";
+            
+            const riskPercentage = Math.min((result.total_score / MAX_RISK_SCORE) * 100, 100);
+            let barColor;
+
+            if (riskPercentage >= 75) barColor = '#dc3545';
+            else if (riskPercentage >= 35) barColor = '#ffc107'; 
+            else barColor = '#28a745';
+
+            const riskGaugeHtml = `
+                <h5 style="color: var(--primary-blue); margin-top: 10px;">مقياس الخطر الإجمالي (النقاط: ${result.total_score})</h5>
+                <div class="risk-gauge-container">
+                    <div class="risk-gauge-bar" style="width: ${riskPercentage.toFixed(0)}%; background-color: ${barColor};">
+                    </div>
+                    <div class="risk-gauge-text">الخطر المُقدَّر: ${result.risk_level} (${riskPercentage.toFixed(0)}%)</div>
+                </div>
+            `;
+
+            outputDiv.innerHTML = `
+                <h4 style="color: inherit;">تقرير النظام الخبير</h4>
+                
+                ${riskGaugeHtml} 
+                
+                <p style="font-size: 1.2em;"><strong>التشخيص المبدئي:</strong> ${result.diagnosis}</p>
+                <p><strong>التوصية والإرشادات:</strong> ${result.recommendation}</p>
+                
+                <hr style="border-color: rgba(0,0,0,0.1);">
+
+                <h5 style="color: var(--primary-blue);">لماذا تم الوصول لهذا التشخيص (شرح الاستدلال):</h5>
+                <ul class="explanation-list">${explanationHtml}</ul>
+                
+                <hr style="border-color: rgba(0,0,0,0.1);">
+                <p style="font-size: 0.9em;">
+                    ملخص البيانات: 
+                    HbA1c: ${result.input_data.hba1c}% | 
+                    FPG: ${fpgText} | 
+                    BMI: ${bmiDisplay}
+                </p>
+            `;
+
+            // عرض التنبيهات الذكية
+            generateSmartAlerts(result);
+        }
+        
+        function saveDiagnosis(result) {
+            if (!currentUser) return;
+
+            const diagnoses = getDiagnoses();
+            const newDiagnosis = {
+                userId: currentUser.id,
+                date: new Date().toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+                diagnosis: result.diagnosis,
+                hba1c: result.input_data.hba1c,
+                fpg: result.fpg_display
+            };
+            
+            diagnoses.unshift(newDiagnosis);
+            setDiagnoses(diagnoses);
+            loadHistory();
+            renderChart();
+            updateSystemStats();
+        }
+
+        function loadHistory() {
+            if (!currentUser) return;
+            
+            const diagnoses = getDiagnoses();
+            const userHistory = diagnoses.filter(d => d.userId === currentUser.id).slice(-5).reverse();
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+            
+            if (userHistory.length === 0) {
+                historyList.innerHTML = '<li style="color: #6c757d;">لا توجد سجلات تشخيص محفوظة.</li>';
+                return;
+            }
+
+            userHistory.forEach(d => {
+                const listItem = document.createElement('li');
+                listItem.className = 'history-item';
+                listItem.innerHTML = `
+                    <p class="mb-1"><strong>${d.diagnosis}</strong></p>
+                    <small>بتاريخ: ${d.date}</small><br>
+                    <small>HbA1c: ${d.hba1c}% | FPG: ${d.fpg}</small>
+                `;
+                historyList.appendChild(listItem);
+            });
+        }
+        
+        function renderChart() {
+            if (!currentUser || typeof Chart === 'undefined') return;
+
+            const diagnoses = getDiagnoses();
+            const userHistory = diagnoses.filter(d => d.userId === currentUser.id).slice(-6);
+            
+            const dates = userHistory.map(d => d.date);
+            const hba1cValues = userHistory.map(d => parseFloat(d.hba1c));
+
+            if (hba1cChartInstance) {
+                hba1cChartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('hba1cChart').getContext('2d');
+
+            hba1cChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'السكر التراكمي (HbA1c %)',
+                        data: hba1cValues,
+                        borderColor: '#007bff',
+                        backgroundColor: 'rgba(0, 123, 255, 0.2)',
+                        tension: 0.3,
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            min: 4,
+                            max: 10,
+                            title: { display: true, text: 'HbA1c (%)' },
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // دوال المصادقة
+        function loginUser() {
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+            const users = getUsers();
+            const errorDiv = document.getElementById('auth-error');
+            errorDiv.textContent = '';
+            errorDiv.style.color = '#dc3545';
+
+            if (users[username] && users[username].password === password) {
+                currentUser = users[username];
+                showView('app-view');
+            } else {
+                errorDiv.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+            }
+        }
+
+        function registerUser() {
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+            const users = getUsers();
+            const errorDiv = document.getElementById('auth-error');
+            errorDiv.style.color = '#dc3545';
+
+            if (!username || username.length < 1) { 
+                errorDiv.textContent = 'الرجاء إدخال اسم مستخدم (حرف واحد على الأقل).'; 
+                return; 
+            }
+            if (!password || password.length < 8) { 
+                errorDiv.textContent = 'كلمة المرور يجب أن لا تقل عن 8 خانات.'; 
+                return; 
+            }
+            if (users[username]) { 
+                errorDiv.textContent = 'هذا المستخدم مسجل بالفعل. يرجى تسجيل الدخول.'; 
+                return; 
+            }
+
+            users[username] = { username, password, id: Date.now() };
+            localStorage.setItem(USER_KEY, JSON.stringify(users));
+            errorDiv.textContent = 'تم التسجيل بنجاح! يمكنك الآن تسجيل الدخول.';
+            errorDiv.style.color = '#28a745';
+        }
+
+        function logout() { 
+            currentUser = null; 
+            showView('auth-view'); 
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(view => { 
+                view.style.display = 'none'; 
+            });
+            document.getElementById(viewId).style.display = 'block';
+
+            if (viewId === 'app-view') {
+                document.getElementById('logout-btn').style.display = 'inline-block';
+                document.getElementById('welcome-user').textContent = `مرحباً، ${currentUser.username}`;
+                loadHistory();
+                renderChart();
+                updateSystemStats();
+                // إعادة تعيين الخطوات
+                currentStep = 1;
+                document.querySelectorAll('.form-step').forEach(el => {
+                    el.style.display = 'none';
+                });
+                document.getElementById('step-1').style.display = 'block';
+                document.querySelectorAll('.step').forEach(el => {
+                    el.classList.remove('active');
+                });
+                document.getElementById('step-1-indicator').classList.add('active');
+            } else {
+                document.getElementById('logout-btn').style.display = 'none';
+                document.getElementById('welcome-user').textContent = '';
+                document.getElementById('diagnosisForm').reset();
+                document.getElementById('result-output').style.display = 'none';
+                document.getElementById('bmi-status-display').textContent = ''; 
+                document.getElementById('system-status').style.display = 'none';
+            }
+        }
+
+        // تهيئة النظام
+        document.addEventListener('DOMContentLoaded', () => {
+            showView('auth-view'); 
+            goToStep(1);
+        });
+
+    </script>
+</body>
+</html>
